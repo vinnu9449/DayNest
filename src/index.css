@@ -2,11 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ============================================================================
-   DayNest Design System — 3 Themes × Light & Dark Mode
-   ============================================================================ */
+/* Cozy Theme (Light & Dark Mode) */
 
 :root,
+[data-mode="light"],
 [data-theme="cozy"][data-mode="light"] {
   --font-sans: 'Nunito', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-display: 'Plus Jakarta Sans', 'Nunito', system-ui, sans-serif;
@@ -47,6 +46,7 @@
                        radial-gradient(circle at 80% 90%, rgba(233, 213, 255, 0.5), transparent 36%);
 }
 
+[data-mode="dark"],
 [data-theme="cozy"][data-mode="dark"] {
   --font-sans: 'Nunito', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-display: 'Plus Jakarta Sans', 'Nunito', system-ui, sans-serif;
@@ -86,160 +86,6 @@
                        radial-gradient(circle at 90% 15%, rgba(244, 114, 182, 0.08), transparent 32%);
 }
 
-/* MINIMAL — Navy, charcoal, muted blue & slate */
-[data-theme="minimal"][data-mode="light"] {
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-display: 'Inter', system-ui, sans-serif;
-  --radius-card: 0.75rem;
-  --radius-control: 0.5rem;
-  --radius-badge: 0.375rem;
-
-  --bg-canvas: #F1F5F9;
-  --bg-surface: #FFFFFF;
-  --bg-surface-alt: #F8FAFC;
-  --bg-surface-hover: #E2E8F0;
-  --text-primary: #0F172A;
-  --text-secondary: #334155;
-  --text-muted: #64748B;
-  --border-color: #DCE3EC;
-  --border-strong: #CBD5E1;
-
-  --accent: #1E40AF;
-  --accent-hover: #1D358C;
-  --accent-soft: #E0E7FF;
-  --accent-ink: #FFFFFF;
-  --secondary-tint: #E2E8F0;
-  --tertiary-tint: #DBEAFE;
-
-  --danger: #DC2626;
-  --danger-soft: #FEE2E2;
-  --success: #0F766E;
-  --success-soft: #CCFBF1;
-  --warning: #B45309;
-  --warning-soft: #FEF3C7;
-
-  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-soft: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-float: 0 18px 36px -12px rgba(15, 23, 42, 0.2);
-
-  --canvas-bg-pattern: none;
-}
-
-[data-theme="minimal"][data-mode="dark"] {
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-display: 'Inter', system-ui, sans-serif;
-  --radius-card: 0.75rem;
-  --radius-control: 0.5rem;
-  --radius-badge: 0.375rem;
-
-  --bg-canvas: #0B1220;
-  --bg-surface: #111A2C;
-  --bg-surface-alt: #182338;
-  --bg-surface-hover: #1F2D47;
-  --text-primary: #F1F5F9;
-  --text-secondary: #CBD5E1;
-  --text-muted: #8494AB;
-  --border-color: #1F2B42;
-  --border-strong: #2E3F5E;
-
-  --accent: #60A5FA;
-  --accent-hover: #93C5FD;
-  --accent-soft: rgba(96, 165, 250, 0.16);
-  --accent-ink: #0B1220;
-  --secondary-tint: rgba(148, 163, 184, 0.14);
-  --tertiary-tint: rgba(59, 130, 246, 0.14);
-
-  --danger: #F87171;
-  --danger-soft: rgba(248, 113, 113, 0.16);
-  --success: #2DD4BF;
-  --success-soft: rgba(45, 212, 191, 0.14);
-  --warning: #FBBF24;
-  --warning-soft: rgba(251, 191, 36, 0.14);
-
-  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.35);
-  --shadow-soft: 0 1px 4px rgba(0, 0, 0, 0.3);
-  --shadow-float: 0 20px 44px -10px rgba(0, 0, 0, 0.65);
-
-  --canvas-bg-pattern: none;
-}
-
-/* NEUTRAL — Beige, sage green, warm white & warm gray */
-[data-theme="neutral"][data-mode="light"] {
-  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
-  --font-display: 'Lora', 'DM Sans', Georgia, serif;
-  --radius-card: 1rem;
-  --radius-control: 0.65rem;
-  --radius-badge: 999px;
-
-  --bg-canvas: #F4EFE7;
-  --bg-surface: #FCFBF8;
-  --bg-surface-alt: #EFE9DF;
-  --bg-surface-hover: #E6DFD3;
-  --text-primary: #2D2A26;
-  --text-secondary: #57524A;
-  --text-muted: #7F786D;
-  --border-color: #E2DBD0;
-  --border-strong: #CEC5B6;
-
-  --accent: #5C7F67;
-  --accent-hover: #4A6A54;
-  --accent-soft: #E5EFE8;
-  --accent-ink: #FFFFFF;
-  --secondary-tint: #EAE3D5;
-  --tertiary-tint: #E2ECE4;
-
-  --danger: #B84A44;
-  --danger-soft: #F7E8E7;
-  --success: #4E7A5D;
-  --success-soft: #E3EFE7;
-  --warning: #A66E2E;
-  --warning-soft: #F6ECDE;
-
-  --shadow-card: 0 2px 14px -4px rgba(72, 62, 48, 0.09), 0 1px 2px rgba(72, 62, 48, 0.04);
-  --shadow-soft: 0 1px 6px -1px rgba(72, 62, 48, 0.06);
-  --shadow-float: 0 16px 36px -10px rgba(45, 42, 38, 0.18);
-
-  --canvas-bg-pattern: radial-gradient(circle at 85% 8%, rgba(209, 224, 212, 0.4), transparent 36%);
-}
-
-[data-theme="neutral"][data-mode="dark"] {
-  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
-  --font-display: 'Lora', 'DM Sans', Georgia, serif;
-  --radius-card: 1rem;
-  --radius-control: 0.65rem;
-  --radius-badge: 999px;
-
-  --bg-canvas: #1B1916;
-  --bg-surface: #25221E;
-  --bg-surface-alt: #2E2A25;
-  --bg-surface-hover: #38332D;
-  --text-primary: #F2EDE4;
-  --text-secondary: #CFC7BA;
-  --text-muted: #9C9488;
-  --border-color: #3A352E;
-  --border-strong: #4D463E;
-
-  --accent: #8EB39A;
-  --accent-hover: #A4C5AE;
-  --accent-soft: rgba(142, 179, 154, 0.16);
-  --accent-ink: #1B1916;
-  --secondary-tint: rgba(214, 204, 188, 0.12);
-  --tertiary-tint: rgba(142, 179, 154, 0.12);
-
-  --danger: #E0827D;
-  --danger-soft: rgba(224, 130, 125, 0.16);
-  --success: #8EB39A;
-  --success-soft: rgba(142, 179, 154, 0.16);
-  --warning: #DFAC6E;
-  --warning-soft: rgba(223, 172, 110, 0.15);
-
-  --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.35);
-  --shadow-soft: 0 2px 8px rgba(0, 0, 0, 0.28);
-  --shadow-float: 0 20px 44px -10px rgba(0, 0, 0, 0.6);
-
-  --canvas-bg-pattern: none;
-}
-
 @layer base {
   html {
     background-color: var(--bg-canvas);
@@ -247,7 +93,7 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   body {
@@ -256,7 +102,7 @@
     background-image: var(--canvas-bg-pattern);
     background-attachment: fixed;
     color: var(--text-primary);
-    overflow-x: hidden;
+    overflow-x: clip;
     transition: background-color 220ms ease, color 220ms ease;
   }
 

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { authService, dataService } from '../lib/dataService';
+import { addDays, toLocalDateString } from '../lib/dateUtils';
 
 describe('Authentication & Session Persistence', () => {
   it('registers a user, persists session across reload, logs out, and logs back in', async () => {
@@ -62,7 +63,7 @@ describe('Authentication & Session Persistence', () => {
     expect(ok.profile.display_name).toBe('Rhea');
   });
 
-  it('persists theme, mode, and display name preferences', async () => {
+  it('persists color mode, accent, and display name preferences', async () => {
     const reg = await authService.register({
       email: 'theme@daynest.test',
       password: 'password123',
@@ -70,15 +71,16 @@ describe('Authentication & Session Persistence', () => {
     });
     const updated = await authService.updateProfile(reg.user.id, {
       display_name: 'Noah K.',
-      theme: 'minimal',
+      accent_color: '#D45A88',
       color_mode: 'dark',
     });
-    expect(updated.theme).toBe('minimal');
+    expect(updated.theme).toBe('cozy');
+    expect(updated.accent_color).toBe('#D45A88');
     expect(updated.color_mode).toBe('dark');
     expect(updated.display_name).toBe('Noah K.');
 
     const hydrated = await authService.getSession();
-    expect(hydrated.profile.theme).toBe('minimal');
+    expect(hydrated.profile.theme).toBe('cozy');
     expect(hydrated.profile.color_mode).toBe('dark');
   });
 });
@@ -108,9 +110,11 @@ describe('Data Persistence & Strict Account Isolation', () => {
     expect(spawnedTask).not.toBeNull();
     expect(spawnedTask.due_date).toBe('2027-01-03');
 
-    // Habit & log
+    // Habit & log (today allowed, locked past date rejected)
+    const today = toLocalDateString();
     const habit = await dataService.createHabit(user.id, { name: 'Read 20 pages', frequency: 'daily' });
-    await dataService.toggleHabitLog(user.id, habit.id, '2026-12-27');
+    await dataService.toggleHabitLog(user.id, habit.id, today);
+    await expect(dataService.toggleHabitLog(user.id, habit.id, addDays(today, -3))).rejects.toThrow(/12:30 AM/i);
 
     // Note
     await dataService.createNote(user.id, {
@@ -131,6 +135,10 @@ describe('Data Persistence & Strict Account Isolation', () => {
     });
     expect(goal.progress).toBe(50);
 
+    // Resolution
+    const res = await dataService.createResolution(user.id, { year: 2026, title: 'Read 12 books' });
+    await dataService.updateResolution(user.id, res.id, { is_completed: true });
+
     // Full reload returns all persisted records
     const loaded = await dataService.loadAll(user.id);
     expect(loaded.tasks).toHaveLength(2);
@@ -139,6 +147,8 @@ describe('Data Persistence & Strict Account Isolation', () => {
     expect(loaded.notes).toHaveLength(1);
     expect(loaded.goals).toHaveLength(1);
     expect(loaded.goals[0].progress).toBe(50);
+    expect(loaded.resolutions).toHaveLength(1);
+    expect(loaded.resolutions[0].is_completed).toBe(true);
   });
 
   it('strictly isolates User A and User B data across all operations', async () => {
@@ -149,6 +159,7 @@ describe('Data Persistence & Strict Account Isolation', () => {
     const noteA = await dataService.createNote(userA.id, { title: 'A secret diary', content: 'Top secret' });
     const habitA = await dataService.createHabit(userA.id, { name: 'A secret habit' });
     const goalA = await dataService.createGoal(userA.id, { title: 'A secret goal' });
+    const resA = await dataService.createResolution(userA.id, { year: 2026, title: 'A secret resolution' });
 
     const userB = (
       await authService.register({ email: 'userb@daynest.test', password: 'password123', displayName: 'User B' })
@@ -160,6 +171,7 @@ describe('Data Persistence & Strict Account Isolation', () => {
     expect(dataB.notes).toHaveLength(0);
     expect(dataB.habits).toHaveLength(0);
     expect(dataB.goals).toHaveLength(0);
+    expect(dataB.resolutions).toHaveLength(0);
 
     // User B cannot modify or delete User A's records
     await expect(dataService.updateTask(userB.id, taskA.id, { title: 'Hacked' })).rejects.toThrow();
@@ -167,8 +179,9 @@ describe('Data Persistence & Strict Account Isolation', () => {
     await expect(dataService.updateNote(userB.id, noteA.id, { title: 'Hacked' })).rejects.toThrow();
     await expect(dataService.deleteNote(userB.id, noteA.id)).rejects.toThrow();
     await expect(dataService.deleteHabit(userB.id, habitA.id)).rejects.toThrow();
-    await expect(dataService.toggleHabitLog(userB.id, habitA.id, '2026-12-27')).rejects.toThrow();
+    await expect(dataService.toggleHabitLog(userB.id, habitA.id, toLocalDateString())).rejects.toThrow();
     await expect(dataService.deleteGoal(userB.id, goalA.id)).rejects.toThrow();
+    await expect(dataService.deleteResolution(userB.id, resA.id)).rejects.toThrow();
 
     // User A's records remain completely untouched
     const dataA = await dataService.loadAll(userA.id);

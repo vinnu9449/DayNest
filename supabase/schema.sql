@@ -37,18 +37,15 @@ create table if not exists public.profiles (
   email text,
   display_name text not null default 'Friend',
   theme text not null default 'cozy'
-    check (theme in ('cozy', 'minimal', 'neutral')),
+    check (theme in ('cozy')),
   color_mode text not null default 'light'
     check (color_mode in ('light', 'dark')),
   accent_color text default null,
   show_stickers boolean not null default true,
   dashboard_widgets jsonb not null default '{
-    "topPriorities": true,
-    "todayTasks": true,
-    "upcomingEvents": true,
+    "resolutions": true,
     "dailyHabits": true,
     "quickNotes": true,
-    "quote": true,
     "completionIndicators": true
   }'::jsonb,
   created_at timestamptz not null default now(),
@@ -340,7 +337,35 @@ create index if not exists idx_goal_milestones_goal_id on public.goal_milestones
 create index if not exists idx_goal_milestones_user_id on public.goal_milestones(user_id);
 
 -- ----------------------------------------------------------------------------
--- 10. AUTO-CREATE PROFILE & DEFAULT CATEGORIES ON SIGNUP
+-- 10. RESOLUTIONS (Yearly resolutions checklist)
+-- ----------------------------------------------------------------------------
+create table if not exists public.resolutions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
+  year integer not null default extract(year from now())::integer,
+  title text not null check (char_length(trim(title)) between 1 and 180),
+  is_completed boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.resolutions enable row level security;
+
+drop policy if exists "Users manage own resolutions" on public.resolutions;
+create policy "Users manage own resolutions"
+  on public.resolutions for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+create index if not exists idx_resolutions_user_year on public.resolutions(user_id, year);
+
+drop trigger if exists resolutions_set_updated_at on public.resolutions;
+create trigger resolutions_set_updated_at
+  before update on public.resolutions
+  for each row execute function public.set_updated_at();
+
+-- ----------------------------------------------------------------------------
+-- 11. AUTO-CREATE PROFILE & DEFAULT CATEGORIES ON SIGNUP
 -- ----------------------------------------------------------------------------
 create or replace function public.handle_new_user()
 returns trigger

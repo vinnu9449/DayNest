@@ -46,7 +46,7 @@ describe('Route Protection & End-to-End Auth UI', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /samira/i })).toBeInTheDocument();
-      expect(screen.getByText(/today’s top 3 priorities/i)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /resolutions for/i })).toBeInTheDocument();
     });
   });
 });

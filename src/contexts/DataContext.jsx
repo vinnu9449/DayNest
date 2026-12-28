@@ -17,6 +17,7 @@ export function DataProvider({ children }) {
   const [habitLogs, setHabitLogs] = useState([]);
   const [notes, setNotes] = useState([]);
   const [goals, setGoals] = useState([]);
+  const [resolutions, setResolutions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -30,6 +31,7 @@ export function DataProvider({ children }) {
       setHabitLogs([]);
       setNotes([]);
       setGoals([]);
+      setResolutions([]);
       setError(null);
       return;
     }
@@ -43,6 +45,7 @@ export function DataProvider({ children }) {
       setHabitLogs(data.habitLogs);
       setNotes(data.notes);
       setGoals(data.goals);
+      setResolutions(data.resolutions || []);
     } catch (err) {
       console.error('Failed to load planner data:', err);
       setError(err.message || 'Could not load your planner data. Please try again.');
@@ -339,6 +342,33 @@ export function DataProvider({ children }) {
     [userId]
   );
 
+  // --- Yearly Resolutions ---
+  const createResolution = useCallback(
+    async (payload) => {
+      const created = await dataService.createResolution(userId, payload);
+      setResolutions((prev) => [...prev, created]);
+      return created;
+    },
+    [userId]
+  );
+
+  const updateResolution = useCallback(
+    async (resolutionId, patch) => {
+      const updated = await dataService.updateResolution(userId, resolutionId, patch);
+      setResolutions((prev) => prev.map((r) => (r.id === resolutionId ? updated : r)));
+      return updated;
+    },
+    [userId]
+  );
+
+  const deleteResolution = useCallback(
+    async (resolutionId) => {
+      await dataService.deleteResolution(userId, resolutionId);
+      setResolutions((prev) => prev.filter((r) => r.id !== resolutionId));
+    },
+    [userId]
+  );
+
   // --- Optional Demo Data / Export / Reset ---
   const loadDemoData = useCallback(async () => {
     setLoading(true);
@@ -350,6 +380,7 @@ export function DataProvider({ children }) {
       setHabitLogs(data.habitLogs);
       setNotes(data.notes);
       setGoals(data.goals);
+      setResolutions(data.resolutions || []);
     } finally {
       setLoading(false);
     }
@@ -365,6 +396,7 @@ export function DataProvider({ children }) {
     setHabitLogs(data.habitLogs);
     setNotes(data.notes);
     setGoals(data.goals);
+    setResolutions(data.resolutions || []);
   }, [userId]);
 
   const value = {
@@ -374,6 +406,7 @@ export function DataProvider({ children }) {
     habitLogs,
     notes,
     goals,
+    resolutions,
     loading,
     error,
     refreshAll,
@@ -398,6 +431,9 @@ export function DataProvider({ children }) {
     addMilestone,
     toggleMilestone,
     deleteMilestone,
+    createResolution,
+    updateResolution,
+    deleteResolution,
     loadDemoData,
     exportBackup,
     clearLocalData,

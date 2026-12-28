@@ -128,6 +128,17 @@ export function isOverdue(dueDate, isCompleted, todayStr = toLocalDateString()) 
   return dueDate < todayStr;
 }
 
+// A plan is automatically treated as Done once its effective date has passed:
+// - If end date (deadline_date) is provided: done when deadline_date < today
+// - If only start date (due_date) is provided: done when due_date < today
+// - Or anytime the user manually marks it completed.
+export function isPlanDone(task, todayStr = toLocalDateString()) {
+  if (!task) return false;
+  if (task.is_completed) return true;
+  const effectiveEnd = task.deadline_date || task.due_date;
+  return Boolean(effectiveEnd && effectiveEnd < todayStr);
+}
+
 export function calculateHabitStreaks(completedDates = [], todayStr = toLocalDateString()) {
   const uniqueSorted = [...new Set(completedDates)].filter((d) => d <= todayStr).sort();
   if (uniqueSorted.length === 0) {
@@ -166,4 +177,105 @@ export function daysUntil(targetDateStr, todayStr = toLocalDateString()) {
   if (!targetDateStr) return null;
   const diffMs = parseLocalDate(targetDateStr).getTime() - parseLocalDate(todayStr).getTime();
   return Math.round(diffMs / 86400000);
+}
+
+// ============================================================================
+// Habit Check-in Cutoff (Yesterday locks permanently at 12:30 AM local time)
+// ============================================================================
+
+export function isYesterdayGraceActive(now = new Date()) {
+  return now.getHours() === 0 && now.getMinutes() < 30;
+}
+
+export function isHabitDateEditable(dateStr, now = new Date()) {
+  if (!dateStr) return false;
+  const today = toLocalDateString(now);
+  if (dateStr === today) return true;
+  if (dateStr === addDays(today, -1) && isYesterdayGraceActive(now)) return true;
+  return false;
+}
+
+export function getResolutionYears(now = new Date()) {
+  const year = now.getFullYear();
+  return [year, year + 1];
+}
+
+export function getHabitChartYears(now = new Date()) {
+  const year = now.getFullYear();
+  return [year - 2, year - 1, year, year + 1];
+}
+
+export function getDefaultResolutionYear(now = new Date()) {
+  const year = now.getFullYear();
+  // During the final days of December (Dec 25–31), default to the upcoming year
+  if (now.getMonth() === 11 && now.getDate() >= 25) {
+    return year + 1;
+  }
+  return year;
+}
+
+// Builds a LeetCode-style yearly contribution grid (columns = weeks, rows = Sun..Sat)
+export function getYearlyHeatmapWeeks(year) {
+  const start = new Date(year, 0, 1);
+  const end = new Date(year, 11, 31);
+  const weeks = [];
+  const monthLabels = [];
+
+  // Pad leading slots before Jan 1 so Sunday is row 0
+  let currentWeek = new Array(start.getDay()).fill(null);
+  let lastLabeledMonth = -1;
+
+  const cursor = new Date(start);
+  while (cursor <= end) {
+    const m = cursor.getMonth();
+    const dStr = toLocalDateString(cursor);
+    if (m !== lastLabeledMonth && cursor.getDate() <= 7) {
+      monthLabels.push({ weekIndex: weeks.length, label: cursor.toLocaleDateString(undefined, { month: 'short' }) });
+      lastLabeledMonth = m;
+    }
+    currentWeek.push(dStr);
+    if (currentWeek.length === 7) {
+      weeks.push(currentWeek);
+      currentWeek = [];
+    }
+    cursor.setDate(cursor.getDate() + 1);
+  }
+
+  if (currentWeek.length > 0) {
+    while (currentWeek.length < 7) currentWeek.push(null);
+    weeks.push(currentWeek);
+  }
+
+  return { weeks, monthLabels };
+}
+
+// Breaks a given month into numbered weeks (Week 1: 1–7, Week 2: 8–14, Week 3: 15–21, Week 4: 22–28, Week 5: 29–end)
+export function getMonthWeekRanges(year, monthIndex) {
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+  const ranges = [];
+  let weekNum = 1;
+  for (let startDay = 1; startDay <= daysInMonth; startDay += 7) {
+    const endDay = Math.min(startDay + 6, daysInMonth);
+    const dates = [];
+    for (let d = startDay; d <= endDay; d += 1) {
+      dates.push(toLocalDateString(new Date(year, monthIndex, d)));
+    }
+    const startLabel = new Date(year, monthIndex, startDay).toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+    });
+    const endLabel = new Date(year, monthIndex, endDay).toLocaleDateString(undefined, {
+      day: 'numeric',
+    });
+    ranges.push({
+      weekNumber: weekNum,
+      label: `Week ${weekNum}`,
+      rangeLabel: startDay === endDay ? startLabel : `${startLabel}–${endLabel}`,
+      dates,
+      startDate: dates[0],
+      endDate: dates[dates.length - 1],
+    });
+    weekNum += 1;
+  }
+  return ranges;
 }

@@ -8,7 +8,6 @@ import {
   LayoutDashboard,
   KeyRound,
   LogOut,
-  Check,
   Loader2,
   Download,
   Sparkles,
@@ -19,7 +18,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useData } from '../contexts/DataContext';
 import { useToast } from '../contexts/ToastContext';
 import { ConfirmDialog, FieldLabel } from '../components/ui';
-import { ACCENT_SWATCHES, THEMES, WIDGET_LABELS } from '../lib/constants';
+import { ACCENT_SWATCHES, WIDGET_LABELS } from '../lib/constants';
 import { authService, validatePassword } from '../lib/dataService';
 
 export function SettingsPage() {
@@ -27,7 +26,6 @@ export function SettingsPage() {
     user,
     profile,
     authMode,
-    theme,
     colorMode,
     accentColor,
     showStickers,
@@ -208,51 +206,15 @@ export function SettingsPage() {
         </form>
       </section>
 
-      {/* Appearance & Themes */}
+      {/* Appearance */}
       <section className="dn-card p-5 space-y-5">
         <div className="flex items-center gap-2">
           <Palette className="h-5 w-5 text-accent" />
-          <h2 className="text-base font-display font-bold text-ink">Appearance & Theme</h2>
-        </div>
-
-        {/* Theme Picker */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {THEMES.map((t) => {
-            const active = theme === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => updateProfile({ theme: t.id })}
-                className={`text-left p-4 rounded-card border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${
-                  active ? 'border-accent ring-2 ring-accent/35 bg-accent-soft/40' : 'border-line bg-surface-alt/60 hover:border-line-strong'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-display font-bold text-sm text-ink">{t.name}</span>
-                  {active && (
-                    <span className="h-5 w-5 rounded-full bg-accent text-accent-ink flex items-center justify-center">
-                      <Check className="h-3 w-3 stroke-[3]" />
-                    </span>
-                  )}
-                </div>
-                <div className="flex gap-1.5 mb-2">
-                  {t.swatches.map((hex) => (
-                    <span
-                      key={hex}
-                      className="h-5 w-5 rounded-full border border-black/10"
-                      style={{ backgroundColor: hex }}
-                    />
-                  ))}
-                </div>
-                <p className="text-[11px] text-ink-muted leading-snug">{t.subtitle}</p>
-              </button>
-            );
-          })}
+          <h2 className="text-base font-display font-bold text-ink">Appearance</h2>
         </div>
 
         {/* Light / Dark Mode */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-line">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-ink">Color mode</p>
             <p className="text-xs text-ink-muted">Switch between light and dark mode anytime.</p>

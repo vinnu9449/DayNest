@@ -6,20 +6,6 @@ export const THEMES = [
     swatches: ['#EFE9FC', '#FCE7F3', '#FFEDD5', '#8262D9'],
     description: 'Soft rounded cards, gentle warmth, and optional cute stickers.',
   },
-  {
-    id: 'minimal',
-    name: 'Minimal',
-    subtitle: 'Navy, charcoal, muted blue & slate',
-    swatches: ['#0F172A', '#334155', '#DBEAFE', '#1E40AF'],
-    description: 'Clean typography, structured layout, and calm modern precision.',
-  },
-  {
-    id: 'neutral',
-    name: 'Neutral',
-    subtitle: 'Beige, sage green, white & warm gray',
-    swatches: ['#F4EFE7', '#E5EFE8', '#CEC5B6', '#5C7F67'],
-    description: 'Warm, grounded, and calming like a favorite paper notebook.',
-  },
 ];
 
 export const ACCENT_SWATCHES = [
@@ -34,23 +20,17 @@ export const ACCENT_SWATCHES = [
 ];
 
 export const DEFAULT_WIDGETS = {
-  topPriorities: true,
-  todayTasks: true,
-  upcomingEvents: true,
+  resolutions: true,
   dailyHabits: true,
   quickNotes: true,
-  quote: true,
   completionIndicators: true,
 };
 
 export const WIDGET_LABELS = [
   { key: 'completionIndicators', label: 'Completion indicators', desc: 'Daily progress rings & counts at the top' },
-  { key: 'topPriorities', label: "Today's top 3 priorities", desc: 'Spotlight your three most important tasks' },
-  { key: 'todayTasks', label: "Today's task checklist", desc: 'Check off tasks due today' },
-  { key: 'upcomingEvents', label: 'Upcoming events', desc: 'Preview events & tasks for the next 7 days' },
+  { key: 'resolutions', label: 'Resolutions for this year', desc: 'Track your yearly resolutions right on your dashboard' },
   { key: 'dailyHabits', label: 'Daily habit checklist', desc: 'One-tap completion for active habits' },
   { key: 'quickNotes', label: 'Quick notes', desc: 'Jot down a thought directly into your notes' },
-  { key: 'quote', label: 'Daily quote', desc: 'A calm rotating motivational quote' },
 ];
 
 export const DEFAULT_CATEGORIES = [
@@ -62,16 +42,22 @@ export const DEFAULT_CATEGORIES = [
 ];
 
 export const COLOR_OPTIONS = [
-  '#8262D9',
-  '#EC4899',
-  '#F97316',
-  '#F59E0B',
-  '#10B981',
-  '#0D9488',
-  '#0EA5E9',
-  '#3B82F6',
-  '#5C7F67',
-  '#64748B',
+  '#8262D9', // Lavender
+  '#A855F7', // Violet
+  '#EC4899', // Pink
+  '#F43F5E', // Rose
+  '#EF4444', // Coral Red
+  '#F97316', // Orange
+  '#F59E0B', // Amber
+  '#EAB308', // Honey Gold
+  '#84CC16', // Lime
+  '#22C55E', // Meadow Green
+  '#10B981', // Emerald
+  '#14B8A6', // Teal
+  '#06B6D4', // Cyan
+  '#0EA5E9', // Sky Blue
+  '#3B82F6', // Royal Blue
+  '#6366F1', // Indigo
 ];
 
 export const HABIT_ICON_OPTIONS = [
@@ -123,7 +109,7 @@ export const STICKY_COLORS = [
   { id: 'sky', label: 'Sky', light: '#ECF5FE', dark: '#202E3D', borderLight: '#C6DEF8', borderDark: '#344B63' },
 ];
 
-export const NOTE_CATEGORIES = ['General', 'Personal', 'Journal', 'Study', 'Work', 'Ideas', 'Reading'];
+export const NOTE_CATEGORIES = ['General', 'Personal', 'Study', 'Work', 'Ideas', 'Reading'];
 
 export const MOTIVATIONAL_QUOTES = [
   { text: 'Small, steady steps quietly build the life you want.', author: 'DayNest' },

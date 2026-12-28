@@ -3,10 +3,9 @@ import { Sun, Moon, ShieldCheck, CalendarHeart, Sparkles, Lock } from 'lucide-re
 import { BrandMark } from '../layout/BrandMark';
 import { CozyCloudSticker, CozySparkleSticker } from '../layout/CozyStickers';
 import { useAuth } from '../../contexts/AuthContext';
-import { THEMES } from '../../lib/constants';
 
 export function AuthShell({ title, subtitle, children, footer }) {
-  const { theme, colorMode, toggleColorMode, updateProfile, authMode } = useAuth();
+  const { colorMode, toggleColorMode, authMode } = useAuth();
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas text-ink">
@@ -14,20 +13,6 @@ export function AuthShell({ title, subtitle, children, footer }) {
       <header className="w-full max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         <BrandMark size={32} />
         <div className="flex items-center gap-2">
-          <div className="hidden sm:flex items-center bg-surface border border-line rounded-control p-0.5">
-            {THEMES.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => updateProfile({ theme: t.id })}
-                className={`px-2.5 py-1 text-xs font-semibold rounded-[calc(var(--radius-control)-2px)] transition-colors ${
-                  theme === t.id ? 'bg-accent-soft text-accent' : 'text-ink-muted hover:text-ink'
-                }`}
-              >
-                {t.name}
-              </button>
-            ))}
-          </div>
           <button
             type="button"
             onClick={toggleColorMode}
@@ -69,7 +54,7 @@ export function AuthShell({ title, subtitle, children, footer }) {
                   <CalendarHeart className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-ink">Cozy, Minimal, or Neutral themes</p>
+                  <p className="text-sm font-bold text-ink">Cozy aesthetic, light & dark</p>
                   <p className="text-xs text-ink-muted">Switch anytime between light and dark mode on phone or laptop.</p>
                 </div>
               </div>

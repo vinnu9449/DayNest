@@ -13,7 +13,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { PlannerPage } from './pages/PlannerPage';
 import { HabitsPage } from './pages/HabitsPage';
 import { NotesPage } from './pages/NotesPage';
-import { GoalsPage } from './pages/GoalsPage';
+import { ResolutionsPage } from './pages/ResolutionsPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 function ProtectedRoute({ children }) {
@@ -66,7 +66,8 @@ export function AppRoutes() {
         <Route path="/planner" element={<PlannerPage />} />
         <Route path="/habits" element={<HabitsPage />} />
         <Route path="/notes" element={<NotesPage />} />
-        <Route path="/goals" element={<GoalsPage />} />
+        <Route path="/resolutions" element={<ResolutionsPage />} />
+        <Route path="/goals" element={<Navigate to="/resolutions" replace />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>
 

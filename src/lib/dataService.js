@@ -1,7 +1,7 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import { DEFAULT_CATEGORIES, DEFAULT_WIDGETS } from './constants';
 import { buildDemoData } from './demoData';
-import { getNextRecurrenceDate, toLocalDateString } from './dateUtils';
+import { getNextRecurrenceDate, isHabitDateEditable, toLocalDateString } from './dateUtils';
 
 // ============================================================================
 // DayNest Unified Data Service
@@ -97,6 +97,7 @@ function emptyUserData(userId) {
     notes: [],
     goals: [],
     goal_milestones: [],
+    resolutions: [],
   };
 }
 
@@ -146,7 +147,7 @@ function sanitizeProfile(userRow) {
     id: userRow.id,
     email: userRow.email,
     display_name: userRow.display_name || 'Friend',
-    theme: userRow.theme || 'cozy',
+    theme: 'cozy',
     color_mode: userRow.color_mode || 'light',
     accent_color: userRow.accent_color || null,
     show_stickers: userRow.show_stickers !== false,
@@ -476,8 +477,8 @@ export const authService = {
       if (!clean) throw new Error('Display name cannot be empty.');
       allowed.display_name = clean.slice(0, 60);
     }
-    if (patch.theme !== undefined && ['cozy', 'minimal', 'neutral'].includes(patch.theme)) {
-      allowed.theme = patch.theme;
+    if (patch.theme !== undefined) {
+      allowed.theme = 'cozy';
     }
     if (patch.color_mode !== undefined && ['light', 'dark'].includes(patch.color_mode)) {
       allowed.color_mode = patch.color_mode;
@@ -522,7 +523,7 @@ export const dataService = {
     if (!userId) throw new Error('Unauthorized.');
 
     if (isSupabaseConfigured) {
-      const [cats, tasks, subtasks, habits, logs, notes, goals, milestones] = await Promise.all([
+      const [cats, tasks, subtasks, habits, logs, notes, goals, milestones, resolutions] = await Promise.all([
         supabase.from('categories').select('*').eq('user_id', userId).order('created_at', { ascending: true }),
         supabase.from('tasks').select('*').eq('user_id', userId).order('due_date', { ascending: true }),
         supabase.from('subtasks').select('*').eq('user_id', userId).order('sort_order', { ascending: true }),
@@ -531,6 +532,7 @@ export const dataService = {
         supabase.from('notes').select('*').eq('user_id', userId).order('is_pinned', { ascending: false }).order('updated_at', { ascending: false }),
         supabase.from('goals').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
         supabase.from('goal_milestones').select('*').eq('user_id', userId).order('sort_order', { ascending: true }),
+        supabase.from('resolutions').select('*').eq('user_id', userId).order('created_at', { ascending: true }),
       ]);
 
       for (const r of [cats, tasks, subtasks, habits, logs, notes, goals, milestones]) {
@@ -554,6 +556,7 @@ export const dataService = {
         habitLogs: logs.data || [],
         notes: notes.data || [],
         goals: attachGoalMilestones(goals.data || [], milestones.data || []),
+        resolutions: resolutions.error ? [] : resolutions.data || [],
       };
     }
 
@@ -568,6 +571,7 @@ export const dataService = {
         return String(b.updated_at).localeCompare(String(a.updated_at));
       }),
       goals: attachGoalMilestones(db.goals, db.goal_milestones),
+      resolutions: db.resolutions || [],
     };
   },
 
@@ -979,7 +983,11 @@ export const dataService = {
     return true;
   },
 
-  async toggleHabitLog(userId, habitId, dateStr) {
+  async toggleHabitLog(userId, habitId, dateStr, options = {}) {
+    if (!options.allowHistorical && !isHabitDateEditable(dateStr, options.now || new Date())) {
+      throw new Error("Past habit records are locked after 12:30 AM and can't be modified.");
+    }
+
     if (isSupabaseConfigured) {
       const { data: existing, error: selErr } = await supabase
         .from('habit_logs')
@@ -1292,6 +1300,84 @@ export const dataService = {
     return true;
   },
 
+  // --- Yearly Resolutions ---
+  async createResolution(userId, payload) {
+    const title = String(payload.title || '').trim();
+    if (!title) throw new Error('Resolution text is required.');
+    const row = {
+      user_id: userId,
+      year: Number(payload.year) || new Date().getFullYear(),
+      title: title.slice(0, 180),
+      is_completed: Boolean(payload.is_completed),
+    };
+
+    if (isSupabaseConfigured) {
+      const { data, error } = await supabase.from('resolutions').insert(row).select('*').single();
+      if (error) throw error;
+      return data;
+    }
+
+    const db = getUserData(userId);
+    if (!Array.isArray(db.resolutions)) db.resolutions = [];
+    const now = new Date().toISOString();
+    const created = { id: uid(), ...row, created_at: now, updated_at: now };
+    db.resolutions.push(created);
+    saveUserData(userId, db);
+    return created;
+  },
+
+  async updateResolution(userId, resolutionId, patch) {
+    const allowed = {};
+    if (patch.title !== undefined) {
+      const clean = String(patch.title).trim();
+      if (!clean) throw new Error('Resolution text cannot be empty.');
+      allowed.title = clean.slice(0, 180);
+    }
+    if (patch.is_completed !== undefined) {
+      allowed.is_completed = Boolean(patch.is_completed);
+    }
+    if (patch.year !== undefined) {
+      allowed.year = Number(patch.year) || new Date().getFullYear();
+    }
+
+    if (isSupabaseConfigured) {
+      const { data, error } = await supabase
+        .from('resolutions')
+        .update(allowed)
+        .eq('id', resolutionId)
+        .eq('user_id', userId)
+        .select('*')
+        .single();
+      if (error) throw error;
+      return data;
+    }
+
+    const db = getUserData(userId);
+    if (!Array.isArray(db.resolutions)) db.resolutions = [];
+    const idx = db.resolutions.findIndex((r) => r.id === resolutionId);
+    if (idx === -1) throw new Error('Resolution not found.');
+    assertOwned(db.resolutions[idx], userId, 'Resolution');
+    db.resolutions[idx] = { ...db.resolutions[idx], ...allowed, updated_at: new Date().toISOString() };
+    saveUserData(userId, db);
+    return db.resolutions[idx];
+  },
+
+  async deleteResolution(userId, resolutionId) {
+    if (isSupabaseConfigured) {
+      const { error } = await supabase.from('resolutions').delete().eq('id', resolutionId).eq('user_id', userId);
+      if (error) throw error;
+      return true;
+    }
+
+    const db = getUserData(userId);
+    if (!Array.isArray(db.resolutions)) db.resolutions = [];
+    const item = db.resolutions.find((r) => r.id === resolutionId);
+    assertOwned(item, userId, 'Resolution');
+    db.resolutions = db.resolutions.filter((r) => r.id !== resolutionId);
+    saveUserData(userId, db);
+    return true;
+  },
+
   // --- Optional Demo Data Seeder (clearly separated from real data) ---
   async loadDemoData(userId) {
     const current = await this.loadAll(userId);
@@ -1303,7 +1389,7 @@ export const dataService = {
     for (const h of sample.habits) {
       const createdHabit = await this.createHabit(userId, h);
       for (const dateStr of h.completedDates || []) {
-        await this.toggleHabitLog(userId, createdHabit.id, dateStr);
+        await this.toggleHabitLog(userId, createdHabit.id, dateStr, { allowHistorical: true });
       }
     }
     for (const n of sample.notes) {
@@ -1311,6 +1397,9 @@ export const dataService = {
     }
     for (const g of sample.goals) {
       await this.createGoal(userId, g);
+    }
+    for (const r of sample.resolutions || []) {
+      await this.createResolution(userId, r);
     }
     return this.loadAll(userId);
   },

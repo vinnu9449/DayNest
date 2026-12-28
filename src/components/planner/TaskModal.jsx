@@ -169,7 +169,7 @@ export function TaskModal({ open, onClose, initialTask = null, defaultDate = nul
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <FieldLabel htmlFor="task-date">Date</FieldLabel>
+            <FieldLabel htmlFor="task-date">Start date</FieldLabel>
             <input
               id="task-date"
               type="date"
@@ -230,11 +230,12 @@ export function TaskModal({ open, onClose, initialTask = null, defaultDate = nul
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <FieldLabel htmlFor="task-deadline" optional>
-              Deadline
+              End date
             </FieldLabel>
             <input
               id="task-deadline"
               type="date"
+              min={dueDate || undefined}
               className="dn-input"
               value={deadlineDate}
               onChange={(e) => setDeadlineDate(e.target.value)}
@@ -283,13 +284,13 @@ export function TaskModal({ open, onClose, initialTask = null, defaultDate = nul
 
         <div>
           <FieldLabel htmlFor="task-desc" optional>
-            Notes
+            Description
           </FieldLabel>
           <textarea
             id="task-desc"
             rows={2}
             className="dn-input resize-none"
-            placeholder="Add extra context or links..."
+            placeholder="Add extra context or details..."
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />

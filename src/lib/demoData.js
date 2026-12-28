@@ -232,5 +232,13 @@ export function buildDemoData(categories = []) {
     },
   ];
 
-  return { tasks, habits, notes, goals };
+  const year = new Date().getFullYear();
+  const resolutions = [
+    { year, title: 'Build a consistent daily coding habit', is_completed: false },
+    { year, title: 'Read 12 books across the year', is_completed: false },
+    { year, title: 'Drink enough water and walk outdoors daily', is_completed: true },
+    { year, title: 'Keep a calm weekly reset routine', is_completed: false },
+  ];
+
+  return { tasks, habits, notes, goals, resolutions };
 }

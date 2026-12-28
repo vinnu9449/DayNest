@@ -5,7 +5,7 @@ import {
   CalendarDays,
   CheckCircle2,
   NotebookPen,
-  Target,
+  Flag,
   Settings,
   PanelLeftClose,
   PanelLeftOpen,
@@ -26,7 +26,7 @@ const NAV_ITEMS = [
   { to: '/planner', label: 'Planner', icon: CalendarDays },
   { to: '/habits', label: 'Habits', icon: CheckCircle2 },
   { to: '/notes', label: 'Notes', icon: NotebookPen },
-  { to: '/goals', label: 'Goals', icon: Target },
+  { to: '/resolutions', label: 'Resolutions', icon: Flag },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
@@ -87,9 +87,9 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen flex bg-transparent text-ink">
-      {/* Desktop / Tablet Collapsible Sidebar */}
+      {/* Desktop / Tablet Collapsible Fixed Sidebar (stays constant while scrolling) */}
       <aside
-        className={`hidden md:flex flex-col sticky top-0 h-screen bg-surface/95 backdrop-blur-sm border-r border-line transition-[width] duration-200 ease-out shrink-0 z-30 ${
+        className={`hidden md:flex flex-col fixed top-0 left-0 bottom-0 h-screen bg-surface/95 backdrop-blur-sm border-r border-line transition-[width] duration-200 ease-out shrink-0 z-30 ${
           collapsed ? 'w-[76px]' : 'w-[248px]'
         }`}
       >
@@ -187,8 +187,12 @@ export function AppLayout() {
         </div>
       </aside>
 
-      {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      {/* Main Content Area (offset to clear fixed desktop sidebar) */}
+      <div
+        className={`flex-1 min-w-0 flex flex-col transition-[padding] duration-200 ease-out ${
+          collapsed ? 'md:pl-[76px]' : 'md:pl-[248px]'
+        }`}
+      >
         {/* Mobile Top Bar */}
         <header className="md:hidden sticky top-0 z-30 h-14 px-4 flex items-center justify-between bg-surface/95 backdrop-blur-sm border-b border-line">
           <BrandMark size={28} />

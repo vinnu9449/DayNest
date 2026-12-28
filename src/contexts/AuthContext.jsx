@@ -15,9 +15,9 @@ function readGuestPrefs() {
   }
 }
 
-function applyThemeAttributes({ theme = 'cozy', color_mode = 'light', accent_color = null }) {
+function applyThemeAttributes({ color_mode = 'light', accent_color = null }) {
   const root = document.documentElement;
-  root.setAttribute('data-theme', theme);
+  root.setAttribute('data-theme', 'cozy');
   root.setAttribute('data-mode', color_mode);
   if (accent_color) {
     root.style.setProperty('--accent', accent_color);
@@ -30,10 +30,7 @@ function applyThemeAttributes({ theme = 'cozy', color_mode = 'light', accent_col
   }
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute(
-      'content',
-      color_mode === 'dark' ? '#191522' : theme === 'minimal' ? '#F1F5F9' : theme === 'neutral' ? '#F4EFE7' : '#FBF6F9'
-    );
+    metaTheme.setAttribute('content', color_mode === 'dark' ? '#191522' : '#FBF6F9');
   }
 }
 
@@ -163,7 +160,7 @@ export function AuthProvider({ children }) {
     loading,
     authMode: authService.mode,
     isAuthenticated: Boolean(user),
-    theme: effectivePrefs.theme || 'cozy',
+    theme: 'cozy',
     colorMode: effectivePrefs.color_mode || 'light',
     accentColor: effectivePrefs.accent_color || null,
     showStickers: effectivePrefs.show_stickers !== false,
