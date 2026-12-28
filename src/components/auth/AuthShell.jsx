@@ -45,7 +45,7 @@ export function AuthShell({ title, subtitle, children, footer }) {
           </div>
 
           {/* Auth Card */}
-          <div className="w-full max-w-md mx-auto lg:ml-auto lg:mr-0 lg:col-span-5">
+          <div className="w-full max-w-md mx-auto lg:ml-0 lg:mr-auto lg:col-span-5">
             <div className="dn-card p-6 sm:p-8 shadow-float">
               <div className="mb-6">
                 <h2 className="text-2xl font-display font-bold text-ink">{title}</h2>

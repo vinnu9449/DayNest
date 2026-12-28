@@ -8,7 +8,7 @@ export function AnimePet({ className = '' }) {
       {/* Subtle cozy ground track */}
       <div className="relative h-[168px] w-full rounded-[1.5rem] bg-surface/65 border border-line/80 shadow-soft overflow-hidden">
         {/* Soft background stars / clouds */}
-        <svg viewBox="0 0 420 168" fill="none" className="w-full h-full">
+        <svg viewBox="0 0 420 168" preserveAspectRatio="xMidYMid slice" fill="none" className="w-full h-full">
           <circle cx="52" cy="36" r="3" fill="#F9A8D4" className="animate-pet-twinkle" />
           <circle cx="364" cy="40" r="2.5" fill="#C4B5FD" className="animate-pet-twinkle-delayed" />
           <circle cx="195" cy="24" r="2" fill="#FDBA74" className="animate-pet-twinkle" />
