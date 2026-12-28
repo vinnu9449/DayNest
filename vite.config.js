@@ -12,5 +12,11 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.js'],
     css: true,
+    // Always run unit tests in isolated local mode (never hit production Supabase!)
+    env: {
+      VITE_SUPABASE_URL: '',
+      VITE_SUPABASE_ANON_KEY: '',
+      VITE_ENABLE_GOOGLE_AUTH: 'false',
+    },
   },
 });

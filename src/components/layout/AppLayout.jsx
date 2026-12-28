@@ -217,7 +217,7 @@ export function AppLayout() {
         </header>
 
         {/* Contextual Notice Banners */}
-        <div className="px-4 sm:px-6 lg:px-8 pt-3 space-y-2 max-w-6xl w-full mx-auto empty:hidden">
+        <div className="px-4 sm:px-6 lg:px-8 pt-3 space-y-2 w-full empty:hidden">
           {authMode === 'local' && !bannerDismissed && (
             <div className="flex items-start justify-between gap-3 px-3.5 py-2.5 rounded-control bg-accent-soft/75 border border-line text-xs text-ink-secondary">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 flex-1">
@@ -272,7 +272,7 @@ export function AppLayout() {
         </div>
 
         {/* Page Content */}
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-24 md:pb-10">
+        <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 pt-5 pb-24 md:pb-10">
           <Outlet />
         </main>
       </div>
