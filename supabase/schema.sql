@@ -1,27 +1,22 @@
 -- ============================================================================
 -- DayNest — Complete Supabase PostgreSQL Schema & Row Level Security (RLS)
 -- ============================================================================
--- How to run:
---   1. Open your Supabase Dashboard -> SQL Editor -> New query
---   2. Paste this entire file and click "Run"
---   3. Verify every table has RLS enabled (shield icon) in Table Editor
---
--- Security model:
---   Every user-owned table has Row Level Security (RLS) enabled and strict
---   SELECT / INSERT / UPDATE / DELETE policies checking `auth.uid() = user_id`
---   (or `auth.uid() = id` on `profiles`). No user can read, modify, or delete
---   another user's data, even with a modified frontend or direct API request.
+-- Hardened production schema deployed via Supabase migration `init_daynest_schema`.
+-- Every user-owned table has Row Level Security (RLS) enabled with:
+--   - `to authenticated` target role (no anonymous access to private tables)
+--   - `(select auth.uid())` initPlan caching for fast RLS evaluation
+--   - Both `using (...)` and `with check (...)` ownership predicates
+--   - Explicit least-privilege GRANT/REVOKE (anon revoked, authenticated granted)
+--   - `set search_path = public` on trigger functions
+--   - `revoke execute` on SECURITY DEFINER signup trigger `handle_new_user()`
 -- ============================================================================
 
--- Enable UUID generation (available by default on Supabase, safe to repeat)
 create extension if not exists "pgcrypto";
 
--- ----------------------------------------------------------------------------
--- Helper: auto-update `updated_at` timestamp on row updates
--- ----------------------------------------------------------------------------
 create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   new.updated_at = now();
@@ -29,9 +24,7 @@ begin
 end;
 $$;
 
--- ----------------------------------------------------------------------------
 -- 1. PROFILES (1:1 with auth.users)
--- ----------------------------------------------------------------------------
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text,
@@ -57,32 +50,34 @@ alter table public.profiles enable row level security;
 drop policy if exists "Users can view own profile" on public.profiles;
 create policy "Users can view own profile"
   on public.profiles for select
-  using (auth.uid() = id);
+  to authenticated
+  using ((select auth.uid()) = id);
 
 drop policy if exists "Users can insert own profile" on public.profiles;
 create policy "Users can insert own profile"
   on public.profiles for insert
-  with check (auth.uid() = id);
+  to authenticated
+  with check ((select auth.uid()) = id);
 
 drop policy if exists "Users can update own profile" on public.profiles;
 create policy "Users can update own profile"
   on public.profiles for update
-  using (auth.uid() = id)
-  with check (auth.uid() = id);
+  to authenticated
+  using ((select auth.uid()) = id)
+  with check ((select auth.uid()) = id);
 
 drop policy if exists "Users can delete own profile" on public.profiles;
 create policy "Users can delete own profile"
   on public.profiles for delete
-  using (auth.uid() = id);
+  to authenticated
+  using ((select auth.uid()) = id);
 
 drop trigger if exists profiles_set_updated_at on public.profiles;
 create trigger profiles_set_updated_at
   before update on public.profiles
   for each row execute function public.set_updated_at();
 
--- ----------------------------------------------------------------------------
--- 2. CATEGORIES (custom task categories & color labels)
--- ----------------------------------------------------------------------------
+-- 2. CATEGORIES
 create table if not exists public.categories (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
@@ -98,14 +93,13 @@ alter table public.categories enable row level security;
 drop policy if exists "Users manage own categories" on public.categories;
 create policy "Users manage own categories"
   on public.categories for all
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 create index if not exists idx_categories_user_id on public.categories(user_id);
 
--- ----------------------------------------------------------------------------
--- 3. TASKS (tasks + calendar events + recurring rules + reminders)
--- ----------------------------------------------------------------------------
+-- 3. TASKS (plans + optional end date + events + reminders)
 create table if not exists public.tasks (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
@@ -113,8 +107,8 @@ create table if not exists public.tasks (
   title text not null check (char_length(trim(title)) between 1 and 180),
   description text not null default '',
   due_date date not null,
-  due_time text, -- local HH:MM (nullable)
-  deadline_date date, -- optional harder deadline date
+  due_time text,
+  deadline_date date,
   priority text not null default 'medium'
     check (priority in ('low', 'medium', 'high')),
   is_top_priority boolean not null default false,
@@ -133,8 +127,9 @@ alter table public.tasks enable row level security;
 drop policy if exists "Users manage own tasks" on public.tasks;
 create policy "Users manage own tasks"
   on public.tasks for all
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 create index if not exists idx_tasks_user_due_date on public.tasks(user_id, due_date);
 create index if not exists idx_tasks_user_completed on public.tasks(user_id, is_completed);
@@ -145,9 +140,7 @@ create trigger tasks_set_updated_at
   before update on public.tasks
   for each row execute function public.set_updated_at();
 
--- ----------------------------------------------------------------------------
--- 4. SUBTASKS (checklist items inside a task)
--- ----------------------------------------------------------------------------
+-- 4. SUBTASKS
 create table if not exists public.subtasks (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
@@ -163,21 +156,20 @@ alter table public.subtasks enable row level security;
 drop policy if exists "Users manage own subtasks" on public.subtasks;
 create policy "Users manage own subtasks"
   on public.subtasks for all
-  using (auth.uid() = user_id)
+  to authenticated
+  using ((select auth.uid()) = user_id)
   with check (
-    auth.uid() = user_id
+    (select auth.uid()) = user_id
     and exists (
       select 1 from public.tasks t
-      where t.id = task_id and t.user_id = auth.uid()
+      where t.id = task_id and t.user_id = (select auth.uid())
     )
   );
 
 create index if not exists idx_subtasks_task_id on public.subtasks(task_id);
 create index if not exists idx_subtasks_user_id on public.subtasks(user_id);
 
--- ----------------------------------------------------------------------------
 -- 5. HABITS
--- ----------------------------------------------------------------------------
 create table if not exists public.habits (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
@@ -198,8 +190,9 @@ alter table public.habits enable row level security;
 drop policy if exists "Users manage own habits" on public.habits;
 create policy "Users manage own habits"
   on public.habits for all
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 create index if not exists idx_habits_user_id on public.habits(user_id);
 
@@ -208,9 +201,7 @@ create trigger habits_set_updated_at
   before update on public.habits
   for each row execute function public.set_updated_at();
 
--- ----------------------------------------------------------------------------
--- 6. HABIT LOGS (daily completion records)
--- ----------------------------------------------------------------------------
+-- 6. HABIT LOGS
 create table if not exists public.habit_logs (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
@@ -225,29 +216,28 @@ alter table public.habit_logs enable row level security;
 drop policy if exists "Users manage own habit logs" on public.habit_logs;
 create policy "Users manage own habit logs"
   on public.habit_logs for all
-  using (auth.uid() = user_id)
+  to authenticated
+  using ((select auth.uid()) = user_id)
   with check (
-    auth.uid() = user_id
+    (select auth.uid()) = user_id
     and exists (
       select 1 from public.habits h
-      where h.id = habit_id and h.user_id = auth.uid()
+      where h.id = habit_id and h.user_id = (select auth.uid())
     )
   );
 
 create index if not exists idx_habit_logs_user_date on public.habit_logs(user_id, completed_date);
 create index if not exists idx_habit_logs_habit_id on public.habit_logs(habit_id);
 
--- ----------------------------------------------------------------------------
--- 7. NOTES (notes, colorful sticky notes, and personal journal entries)
--- ----------------------------------------------------------------------------
+-- 7. NOTES (colorful quick sticky notes)
 create table if not exists public.notes (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
   title text not null default '',
   content text not null default '',
-  note_type text not null default 'note'
+  note_type text not null default 'sticky'
     check (note_type in ('note', 'sticky', 'journal')),
-  color text not null default 'default',
+  color text not null default 'butter',
   category text not null default 'General',
   tags text[] not null default '{}',
   is_pinned boolean not null default false,
@@ -261,8 +251,9 @@ alter table public.notes enable row level security;
 drop policy if exists "Users manage own notes" on public.notes;
 create policy "Users manage own notes"
   on public.notes for all
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 create index if not exists idx_notes_user_updated on public.notes(user_id, updated_at desc);
 create index if not exists idx_notes_user_pinned on public.notes(user_id, is_pinned desc);
@@ -272,9 +263,7 @@ create trigger notes_set_updated_at
   before update on public.notes
   for each row execute function public.set_updated_at();
 
--- ----------------------------------------------------------------------------
--- 8. GOALS
--- ----------------------------------------------------------------------------
+-- 8. GOALS (kept in schema for backward compatibility)
 create table if not exists public.goals (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
@@ -296,8 +285,9 @@ alter table public.goals enable row level security;
 drop policy if exists "Users manage own goals" on public.goals;
 create policy "Users manage own goals"
   on public.goals for all
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 create index if not exists idx_goals_user_id on public.goals(user_id);
 
@@ -306,9 +296,7 @@ create trigger goals_set_updated_at
   before update on public.goals
   for each row execute function public.set_updated_at();
 
--- ----------------------------------------------------------------------------
 -- 9. GOAL MILESTONES
--- ----------------------------------------------------------------------------
 create table if not exists public.goal_milestones (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
@@ -324,21 +312,20 @@ alter table public.goal_milestones enable row level security;
 drop policy if exists "Users manage own milestones" on public.goal_milestones;
 create policy "Users manage own milestones"
   on public.goal_milestones for all
-  using (auth.uid() = user_id)
+  to authenticated
+  using ((select auth.uid()) = user_id)
   with check (
-    auth.uid() = user_id
+    (select auth.uid()) = user_id
     and exists (
       select 1 from public.goals g
-      where g.id = goal_id and g.user_id = auth.uid()
+      where g.id = goal_id and g.user_id = (select auth.uid())
     )
   );
 
 create index if not exists idx_goal_milestones_goal_id on public.goal_milestones(goal_id);
 create index if not exists idx_goal_milestones_user_id on public.goal_milestones(user_id);
 
--- ----------------------------------------------------------------------------
--- 10. RESOLUTIONS (Yearly resolutions checklist)
--- ----------------------------------------------------------------------------
+-- 10. RESOLUTIONS
 create table if not exists public.resolutions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
@@ -354,8 +341,9 @@ alter table public.resolutions enable row level security;
 drop policy if exists "Users manage own resolutions" on public.resolutions;
 create policy "Users manage own resolutions"
   on public.resolutions for all
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 create index if not exists idx_resolutions_user_year on public.resolutions(user_id, year);
 
@@ -364,9 +352,16 @@ create trigger resolutions_set_updated_at
   before update on public.resolutions
   for each row execute function public.set_updated_at();
 
--- ----------------------------------------------------------------------------
+-- Explicit least-privilege table grants
+revoke all on public.profiles, public.categories, public.tasks, public.subtasks,
+  public.habits, public.habit_logs, public.notes, public.goals,
+  public.goal_milestones, public.resolutions from anon;
+
+grant select, insert, update, delete on public.profiles, public.categories, public.tasks,
+  public.subtasks, public.habits, public.habit_logs, public.notes, public.goals,
+  public.goal_milestones, public.resolutions to authenticated;
+
 -- 11. AUTO-CREATE PROFILE & DEFAULT CATEGORIES ON SIGNUP
--- ----------------------------------------------------------------------------
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -398,6 +393,8 @@ begin
   return new;
 end;
 $$;
+
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
 
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
