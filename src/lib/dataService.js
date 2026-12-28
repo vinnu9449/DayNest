@@ -519,6 +519,28 @@ export const authService = {
 // ============================================================================
 
 export const dataService = {
+  // Helper to paginate past Supabase PostgREST's default 1,000-row response cap
+  // so multi-year habit heatmaps never silently truncate older check-ins.
+  async fetchAllHabitLogs(userId) {
+    const pageSize = 1000;
+    let from = 0;
+    const all = [];
+    while (true) {
+      const { data, error } = await supabase
+        .from('habit_logs')
+        .select('*')
+        .eq('user_id', userId)
+        .order('completed_date', { ascending: true })
+        .range(from, from + pageSize - 1);
+      if (error) throw error;
+      const chunk = data || [];
+      all.push(...chunk);
+      if (chunk.length < pageSize) break;
+      from += pageSize;
+    }
+    return all;
+  },
+
   async loadAll(userId) {
     if (!userId) throw new Error('Unauthorized.');
 
@@ -528,14 +550,14 @@ export const dataService = {
         supabase.from('tasks').select('*').eq('user_id', userId).order('due_date', { ascending: true }),
         supabase.from('subtasks').select('*').eq('user_id', userId).order('sort_order', { ascending: true }),
         supabase.from('habits').select('*').eq('user_id', userId).order('created_at', { ascending: true }),
-        supabase.from('habit_logs').select('*').eq('user_id', userId),
+        this.fetchAllHabitLogs(userId),
         supabase.from('notes').select('*').eq('user_id', userId).order('is_pinned', { ascending: false }).order('updated_at', { ascending: false }),
         supabase.from('goals').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
         supabase.from('goal_milestones').select('*').eq('user_id', userId).order('sort_order', { ascending: true }),
         supabase.from('resolutions').select('*').eq('user_id', userId).order('created_at', { ascending: true }),
       ]);
 
-      for (const r of [cats, tasks, subtasks, habits, logs, notes, goals, milestones]) {
+      for (const r of [cats, tasks, subtasks, habits, notes, goals, milestones, resolutions]) {
         if (r.error) throw r.error;
       }
 
@@ -553,10 +575,10 @@ export const dataService = {
         categories,
         tasks: attachTaskSubtasks(tasks.data || [], subtasks.data || []),
         habits: habits.data || [],
-        habitLogs: logs.data || [],
+        habitLogs: logs,
         notes: notes.data || [],
         goals: attachGoalMilestones(goals.data || [], milestones.data || []),
-        resolutions: resolutions.error ? [] : resolutions.data || [],
+        resolutions: resolutions.data || [],
       };
     }
 
